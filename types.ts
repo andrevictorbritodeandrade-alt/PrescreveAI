@@ -38,4 +38,13 @@ export interface BrainResult {
   visualPrompt: string;
 }
 
+export interface PrescribedExercise {
+  id: string;
+  name: string;
+  sets: string;
+  reps: string;
+  rest: string;
+  notes?: string;
+}
+
 export type AppView = 'teacher-login' | 'student-list' | 'workspace';

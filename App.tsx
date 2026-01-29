@@ -18,10 +18,13 @@ import {
   ChevronRight,
   LogOut,
   Activity,
-  ClipboardList
+  ClipboardList,
+  Dumbbell,
+  Trash2,
+  Check
 } from 'lucide-react';
 import { EXERCISE_DATABASE, MUSCLE_GROUPS, GEMINI_MODEL, IMAGEN_MODEL } from './constants';
-import { StudentProfile, PeriodizationData, ExerciseDetails, BrainResult, AppView } from './types';
+import { StudentProfile, PeriodizationData, ExerciseDetails, BrainResult, AppView, PrescribedExercise } from './types';
 
 // Initialize the Google GenAI SDK
 const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
@@ -44,6 +47,9 @@ const App = () => {
   const [exerciseImage, setExerciseImage] = useState<string | null>(null);
   const [imageLoading, setImageLoading] = useState(false);
   const [isPlaying] = useState(true);
+  
+  // Workout Plan State (Ficha de Treino)
+  const [workoutPlan, setWorkoutPlan] = useState<PrescribedExercise[]>([]);
 
   // Gemini States
   const [bioInsight, setBioInsight] = useState("");
@@ -108,6 +114,7 @@ const App = () => {
     setBioInsight("");
     setTechnicalCue("");
     setPeriodizationData(null);
+    setWorkoutPlan([]); // Reset workout plan for new student
     
     // Set student
     setStudentProfile(prev => ({ ...prev, name: name }));
@@ -119,6 +126,26 @@ const App = () => {
 
   const handleBackToStudents = () => {
     setView('student-list');
+  };
+
+  // --- Workout Plan Handlers ---
+  const handleAddToWorkout = () => {
+    if (!selectedExercise) return;
+
+    const newExercise: PrescribedExercise = {
+      id: Date.now().toString(),
+      name: selectedExercise.name,
+      sets: "3", // Default placeholder
+      reps: "10-12", // Default placeholder
+      rest: "60s", // Default placeholder
+      notes: technicalCue || ""
+    };
+
+    setWorkoutPlan([...workoutPlan, newExercise]);
+  };
+
+  const handleRemoveFromWorkout = (id: string) => {
+    setWorkoutPlan(workoutPlan.filter(ex => ex.id !== id));
   };
 
   // --- Gemini Functions ---
@@ -416,7 +443,7 @@ const App = () => {
             </div>
           )}
 
-          <div className="bg-neutral-900/40 p-6 rounded-[2.5rem] border border-white/5 shadow-2xl sticky top-24 backdrop-blur-md">
+          <div className="bg-neutral-900/40 p-6 rounded-[2.5rem] border border-white/5 shadow-2xl backdrop-blur-md">
             <h2 className="text-[10px] font-black uppercase tracking-[0.3em] text-neutral-500 mb-6 flex items-center gap-2">
               <Target className="w-4 h-4 text-red-500" /> Inventário Prescrito
             </h2>
@@ -430,7 +457,7 @@ const App = () => {
               </div>
               {selectedMuscle && (
                 <div className="animate-in fade-in slide-in-from-top-4">
-                  <div className="grid grid-cols-1 gap-2 max-h-[50vh] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-red-500/20">
+                  <div className="grid grid-cols-1 gap-2 max-h-[30vh] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-red-500/20">
                     {exerciseOptions.map((exName, i) => (
                       <button key={i} onClick={() => handleSelectExerciseWithDelay(exName)} className={`text-left px-5 py-4 rounded-2xl text-[11px] transition-all border flex items-center justify-between group ${selectedExercise?.name === exName ? 'bg-red-500 border-red-500 text-black font-black' : 'bg-neutral-950 border-white/5 text-neutral-400 hover:bg-neutral-900'}`}>
                         <span className="truncate">{exName}</span>
@@ -441,6 +468,42 @@ const App = () => {
                 </div>
               )}
             </div>
+          </div>
+
+          {/* New Section: Workout Sheet (Ficha de Treino) */}
+          <div className="bg-neutral-900/40 p-6 rounded-[2.5rem] border border-white/5 shadow-2xl backdrop-blur-md sticky top-24">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-[10px] font-black uppercase tracking-[0.3em] text-neutral-500 flex items-center gap-2">
+                <Dumbbell className="w-4 h-4 text-red-500" /> Série Atual
+              </h2>
+              <span className="bg-red-500/10 text-red-500 text-[10px] font-bold px-2 py-1 rounded-full">{workoutPlan.length}</span>
+            </div>
+            
+            {workoutPlan.length === 0 ? (
+               <div className="text-center py-8 border-2 border-dashed border-white/5 rounded-2xl">
+                 <p className="text-[10px] text-neutral-600 uppercase tracking-widest">Nenhum exercício<br/>adicionado</p>
+               </div>
+            ) : (
+              <div className="space-y-3 max-h-[40vh] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-red-500/20">
+                {workoutPlan.map((ex, idx) => (
+                  <div key={ex.id} className="bg-neutral-950 border border-white/5 p-4 rounded-2xl flex justify-between items-start group animate-in slide-in-from-left-2">
+                    <div className="flex-1 mr-2">
+                      <p className="text-[11px] font-bold text-white mb-1 line-clamp-1">{ex.name}</p>
+                      <div className="flex gap-2 text-[9px] text-neutral-500 font-black uppercase tracking-widest">
+                        <span className="bg-white/5 px-2 py-0.5 rounded">{ex.sets} Sets</span>
+                        <span className="bg-white/5 px-2 py-0.5 rounded">{ex.reps} Reps</span>
+                      </div>
+                    </div>
+                    <button 
+                      onClick={() => handleRemoveFromWorkout(ex.id)}
+                      className="text-neutral-600 hover:text-red-500 transition-colors p-1"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </aside>
 
@@ -501,7 +564,8 @@ const App = () => {
                       </button>
                       
                       <button 
-                        className="bg-white/10 p-3 rounded-full hover:bg-red-500 hover:text-black transition-all border border-white/10 group shadow-lg"
+                        onClick={handleAddToWorkout}
+                        className="bg-white/10 p-3 rounded-full hover:bg-green-500 hover:text-black transition-all border border-white/10 group shadow-lg active:scale-90"
                         title="Adicionar ao Treino"
                       >
                         <Plus className="w-5 h-5" />
