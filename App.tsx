@@ -7,12 +7,10 @@ import {
   Video,
   FileText,
   Sparkles,
-  UserPlus,
   TrendingUp,
   AlertTriangle,
   Lightbulb,
   Zap,
-  ZapIcon,
   Plus,
   Users,
   ChevronRight,
@@ -21,7 +19,8 @@ import {
   ClipboardList,
   Dumbbell,
   Trash2,
-  Check
+  HeartPulse,
+  Brain
 } from 'lucide-react';
 import { EXERCISE_DATABASE, MUSCLE_GROUPS, GEMINI_MODEL, IMAGEN_MODEL } from './constants';
 import { StudentProfile, PeriodizationData, ExerciseDetails, BrainResult, AppView, PrescribedExercise } from './types';
@@ -60,10 +59,25 @@ const App = () => {
   // Anamnese States
   const [showAnamnesis, setShowAnamnesis] = useState(false);
   const [studentProfile, setStudentProfile] = useState<StudentProfile>({
-    name: "", age: "", height: "", weight: "",
-    objectives: "", neurodivergence: "", medicalHistory: "",
-    bariatric: false, medications: "", exercisePreference: "Gosta",
-    otherActivities: "", trainingSchedule: "", sessionDuration: "",
+    name: "", 
+    age: "", 
+    gender: "Masculino", 
+    height: "", 
+    weight: "",
+    experienceLevel: "Iniciante", 
+    trainingFrequency: "3", 
+    sessionDuration: "60",
+    objectives: "", 
+    neurodivergence: "Nenhuma", 
+    medicalHistory: "", 
+    injuryHistory: "",
+    bariatric: false, 
+    medications: "", 
+    sleepQuality: "Regular", 
+    stressLevel: "Médio",
+    exercisePreference: "Musculação", 
+    otherActivities: "", 
+    trainingSchedule: "",
     goalTimeline: ""
   });
 
@@ -114,7 +128,7 @@ const App = () => {
     setBioInsight("");
     setTechnicalCue("");
     setPeriodizationData(null);
-    setWorkoutPlan([]); // Reset workout plan for new student
+    setWorkoutPlan([]); 
     
     // Set student
     setStudentProfile(prev => ({ ...prev, name: name }));
@@ -135,9 +149,9 @@ const App = () => {
     const newExercise: PrescribedExercise = {
       id: Date.now().toString(),
       name: selectedExercise.name,
-      sets: "3", // Default placeholder
-      reps: "10-12", // Default placeholder
-      rest: "60s", // Default placeholder
+      sets: "3", 
+      reps: "10-12", 
+      rest: "60s", 
       notes: technicalCue || ""
     };
 
@@ -154,7 +168,7 @@ const App = () => {
     setIsGeneratingInsight(true);
     setBioInsight("");
     
-    const prompt = `Analise: Aluno: ${studentProfile.name}, TEA/TDAH: ${studentProfile.neurodivergence}, Bariátrica: ${studentProfile.bariatric ? 'Sim' : 'Não'}. Forneça 3 dicas curtas de segurança e foco para o treinador.`;
+    const prompt = `Analise perfil para TREINADOR (curto): Aluno ${studentProfile.name}, ${studentProfile.experienceLevel}. Foco: ${studentProfile.objectives}. Atenção: ${studentProfile.injuryHistory} e ${studentProfile.neurodivergence}. Dê 3 diretrizes comportamentais/técnicas.`;
     
     try {
       const response = await ai.models.generateContent({
@@ -175,7 +189,7 @@ const App = () => {
     setIsGeneratingCue(true);
     setTechnicalCue("");
     
-    const prompt = `Dica biomecânica rápida para: "${exerciseName}". Considere perfil: ${studentProfile.neurodivergence || 'padrão'}.`;
+    const prompt = `Dica biomecânica avançada para: "${exerciseName}". Considere que o aluno tem: ${studentProfile.injuryHistory || "sem lesões"} e é nível ${studentProfile.experienceLevel}.`;
     
     try {
       const response = await ai.models.generateContent({
@@ -196,7 +210,30 @@ const App = () => {
     setIsConsulting(true);
     setShowAnamnesis(false);
     
-    const prompt = `PhD em Fisiologia: Periodize para ${studentProfile.name}. Objetivos: ${studentProfile.objectives}. TEA/TDAH: ${studentProfile.neurodivergence}.`;
+    const prompt = `
+      Atue como um PhD em Fisiologia do Exercício e Treinamento Desportivo de Alto Rendimento.
+      Crie uma estrutura de periodização baseada em literatura científica (ex: Bompa, Matveev, Verkhoshansky) para o seguinte aluno:
+
+      PERFIL DO ALUNO:
+      - Nome: ${studentProfile.name}
+      - Biotipo/Dados: ${studentProfile.gender}, ${studentProfile.age} anos, ${studentProfile.weight}kg, ${studentProfile.height}cm.
+      - Nível de Treinabilidade: ${studentProfile.experienceLevel}.
+      - Disponibilidade: ${studentProfile.trainingFrequency} dias/semana, ${studentProfile.sessionDuration} min/sessão.
+      - Objetivo Principal: ${studentProfile.objectives}.
+      - Histórico de Lesões/Limitações: ${studentProfile.injuryHistory}.
+      - Neurodivergência/Comportamento: ${studentProfile.neurodivergence}.
+      - Fatores de Estresse/Recuperação: Sono ${studentProfile.sleepQuality}, Estresse ${studentProfile.stressLevel}.
+      - Bariátrica: ${studentProfile.bariatric ? "Sim (atenção à absorção e volume)" : "Não"}.
+
+      TAREFAS:
+      1. METHODOLOGY: Defina a metodologia de periodização ideal (Linear, Ondulatória Diária, Ondulatória Semanal, Bloco) justificando com base no nível e frequência do aluno.
+      2. MACROCYCLE: Descreva o objetivo do Macrociclo atual.
+      3. MESOCYCLE: Detalhe o foco do Mesociclo atual (ex: Adaptação Anatômica, Hipertrofia Tensional, Força Pura, Metabólico) e métodos (Bi-set, Rest-pause, etc).
+      4. SUMMARY: Um resumo executivo para o treinador.
+      5. CLINICAL NOTES: 4 pontos de atenção cruciais sobre segurança considerando lesões e neurodivergência.
+
+      Retorne APENAS JSON.
+    `;
     
     try {
       const response = await ai.models.generateContent({
@@ -208,10 +245,12 @@ const App = () => {
             type: Type.OBJECT,
             properties: {
               summary: { type: Type.STRING },
+              methodology: { type: Type.STRING },
               macrocycle: { type: Type.STRING },
+              mesocycleFocus: { type: Type.STRING },
               clinicalNotes: { type: Type.ARRAY, items: { type: Type.STRING } }
             },
-            required: ["summary", "macrocycle", "clinicalNotes"]
+            required: ["summary", "methodology", "macrocycle", "mesocycleFocus", "clinicalNotes"]
           }
         }
       });
@@ -242,19 +281,16 @@ const App = () => {
   const processExerciseDataAndGenerateImage = async (exerciseName: string) => {
     setImageLoading(true);
     try {
-      const brainPrompt = `Analise o exercício "${exerciseName}". 
+      const brainPrompt = `Analise o exercício "${exerciseName}" para um aluno ${studentProfile.experienceLevel}. 
       Instruções biomecânicas:
-      - Se HBC: Haltere (Dumbbell). Nunca barra.
+      - Se HBC: Haltere.
       - Se HBL: Barra Longa.
-      - Se "alternado": Execução asimétrica.
-      - Se "sumô": Pernas bem afastadas.
       
       Forneça:
-      1. Descrição técnica curta (português).
-      2. 3 Benefícios (português).
-      3. PROMPT VISUAL INGLÊS 8k descrevendo atleta preto, biomecânica e luz de estúdio.`;
+      1. Descrição técnica focada em cues de segurança.
+      2. 3 Benefícios fisiológicos diretos.
+      3. PROMPT VISUAL INGLÊS 8k cinemático, luz dramática de academia, atleta focado na execução perfeita.`;
 
-      // 1. Get Text Analysis
       const brainData = await ai.models.generateContent({
         model: GEMINI_MODEL,
         contents: brainPrompt,
@@ -273,7 +309,6 @@ const App = () => {
 
       const brainResult = JSON.parse(brainData.text || "{}") as BrainResult;
 
-      // 2. Generate Image using Imagen
       if (brainResult.visualPrompt) {
         const imagenResponse = await ai.models.generateImages({
           model: IMAGEN_MODEL,
@@ -303,8 +338,6 @@ const App = () => {
       setImageLoading(false);
     }
   };
-
-  // --- Views ---
 
   if (view === 'teacher-login') {
     return (
@@ -398,7 +431,6 @@ const App = () => {
     );
   }
 
-  // --- Workspace View (Existing App Logic wrapped) ---
   return (
     <div className="min-h-screen bg-black text-white font-sans selection:bg-red-500/30 overflow-x-hidden">
       <style>{animationStyles}</style>
@@ -417,7 +449,7 @@ const App = () => {
           </div>
           <div className="flex gap-3">
             <button onClick={() => setShowAnamnesis(true)} className={`flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] px-5 py-2.5 rounded-full border transition-all ${!studentProfile.objectives ? 'bg-red-500 text-black border-red-500 animate-pulse' : 'bg-white/5 text-white border-white/10 hover:bg-white/10'}`}>
-              <ClipboardList className="w-3 h-3" /> {studentProfile.objectives ? 'Dados Clínicos' : 'Preencher Anamnese'}
+              <ClipboardList className="w-3 h-3" /> {studentProfile.objectives ? 'Anamnese Completa' : 'Preencher Anamnese'}
             </button>
             {periodizationData && (
               <button onClick={() => setShowReport(true)} className="flex items-center gap-2 text-[10px] font-black text-red-500 uppercase tracking-[0.2em] bg-red-500/10 px-5 py-2.5 rounded-full border border-red-500/20">
@@ -470,7 +502,6 @@ const App = () => {
             </div>
           </div>
 
-          {/* New Section: Workout Sheet (Ficha de Treino) */}
           <div className="bg-neutral-900/40 p-6 rounded-[2.5rem] border border-white/5 shadow-2xl backdrop-blur-md sticky top-24">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-[10px] font-black uppercase tracking-[0.3em] text-neutral-500 flex items-center gap-2">
@@ -518,7 +549,8 @@ const App = () => {
           {isConsulting && (
             <div className="h-full min-h-[550px] flex flex-col items-center justify-center text-neutral-700 bg-neutral-950/20 rounded-[3rem]">
                <Loader2 className="w-12 h-12 animate-spin text-red-500 mb-4" />
-               <p className="text-[10px] uppercase tracking-widest text-neutral-500">Gerando Periodização para {studentProfile.name}...</p>
+               <p className="text-[10px] uppercase tracking-widest text-neutral-500">Gerando Periodização Científica...</p>
+               <p className="text-[8px] uppercase tracking-[0.2em] text-neutral-600 mt-2">Consultando Bompa, Verkhoshansky & Matveev</p>
             </div>
           )}
 
@@ -552,7 +584,6 @@ const App = () => {
                   <div className="flex justify-between items-start mb-10">
                     <h2 className="text-5xl font-black uppercase italic tracking-tighter text-white leading-none max-w-lg">{selectedExercise.name}</h2>
                     
-                    {/* Container do Botão Lâmpada + Sinal de + */}
                     <div className="flex flex-col items-center gap-3">
                       <button 
                         onClick={() => generateTechnicalCue(selectedExercise.name)}
@@ -585,7 +616,7 @@ const App = () => {
 
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
                     <div className="space-y-4">
-                      <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-red-500 flex items-center gap-2"><ZapIcon className="w-4 h-4 fill-red-500" /> Técnica Aplicada</h4>
+                      <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-red-500 flex items-center gap-2"><Zap className="w-4 h-4 fill-red-500" /> Técnica Aplicada</h4>
                       <p className="text-neutral-400 text-lg leading-relaxed border-l-2 border-red-500/20 pl-6">{selectedExercise.description || "Iniciando processamento biomecânico..."}</p>
                     </div>
                     <div className="bg-black/50 p-10 rounded-[2.5rem] border border-white/5 shadow-inner">
@@ -600,30 +631,43 @@ const App = () => {
         </section>
       </main>
 
-      {/* Modal de Relatório */}
       {showReport && periodizationData && (
         <div className="fixed inset-0 z-[110] bg-black/95 backdrop-blur-2xl flex items-center justify-center p-6">
-          <div className="bg-neutral-900 border border-white/10 w-full max-w-5xl h-[85vh] rounded-[3.5rem] overflow-hidden flex flex-col shadow-3xl animate-in zoom-in-95">
+          <div className="bg-neutral-900 border border-white/10 w-full max-w-5xl h-[90vh] rounded-[3.5rem] overflow-hidden flex flex-col shadow-3xl animate-in zoom-in-95">
             <div className="p-10 border-b border-white/5 bg-neutral-950 flex justify-between items-center">
               <div className="flex items-center gap-4 text-red-500">
                 <TrendingUp className="w-6 h-6" />
-                <h2 className="text-3xl font-black uppercase italic tracking-tighter leading-none text-white">Relatório Científico</h2>
+                <h2 className="text-3xl font-black uppercase italic tracking-tighter leading-none text-white">Periodização Científica</h2>
               </div>
               <button onClick={() => setShowReport(false)} className="bg-white text-black px-8 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-red-500 transition-all">Fechar</button>
             </div>
             <div className="flex-1 overflow-y-auto p-12 scrollbar-thin scrollbar-thumb-red-500/20">
                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                  <div className="lg:col-span-2 bg-black/40 p-8 rounded-[2rem] border border-white/5">
-                    <h3 className="text-xs font-black text-red-500 uppercase mb-4 tracking-widest">Estratégia Geral</h3>
-                    <p className="text-neutral-200 text-lg italic mb-6 leading-relaxed">"{periodizationData.summary}"</p>
-                    <div className="text-sm text-neutral-400 leading-loose whitespace-pre-wrap">{periodizationData.macrocycle}</div>
+                  <div className="lg:col-span-2 space-y-8">
+                     <div className="bg-black/40 p-8 rounded-[2rem] border border-white/5">
+                        <h3 className="text-xs font-black text-red-500 uppercase mb-4 tracking-widest flex items-center gap-2"><Brain className="w-4 h-4"/> Metodologia Sugerida</h3>
+                        <p className="text-white text-lg font-bold mb-2">{periodizationData.methodology}</p>
+                        <p className="text-neutral-400 text-sm italic">"{periodizationData.summary}"</p>
+                     </div>
+                     
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div className="bg-neutral-800/20 p-8 rounded-[2rem] border border-white/5">
+                          <h3 className="text-[10px] font-black text-neutral-500 uppercase mb-4 tracking-widest">Macrociclo (Visão Geral)</h3>
+                          <p className="text-neutral-200 leading-relaxed text-sm">{periodizationData.macrocycle}</p>
+                        </div>
+                        <div className="bg-neutral-800/20 p-8 rounded-[2rem] border border-white/5">
+                          <h3 className="text-[10px] font-black text-neutral-500 uppercase mb-4 tracking-widest">Mesociclo (Fase Atual)</h3>
+                          <p className="text-neutral-200 leading-relaxed text-sm">{periodizationData.mesocycleFocus}</p>
+                        </div>
+                     </div>
                   </div>
-                  <div className="bg-red-500/5 p-8 rounded-[2rem] border border-red-500/20">
-                    <h3 className="text-xs font-black text-red-500 uppercase mb-6 tracking-widest">Segurança Clínica</h3>
+
+                  <div className="bg-red-500/5 p-8 rounded-[2rem] border border-red-500/20 h-fit">
+                    <h3 className="text-xs font-black text-red-500 uppercase mb-6 tracking-widest flex items-center gap-2"><AlertTriangle className="w-4 h-4"/> Pontos de Atenção</h3>
                     <ul className="space-y-4">
                       {periodizationData.clinicalNotes.map((note, idx) => (
                         <li key={idx} className="flex gap-3 text-sm text-neutral-300">
-                          <AlertTriangle className="w-4 h-4 text-red-500 shrink-0" />
+                          <span className="text-red-500 font-bold">•</span>
                           <span>{note}</span>
                         </li>
                       ))}
@@ -635,40 +679,165 @@ const App = () => {
         </div>
       )}
 
-      {/* Modal de Anamnese */}
       {showAnamnesis && (
         <div className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-xl flex items-center justify-center p-4">
-          <div className="bg-neutral-900 border border-white/10 w-full max-w-4xl max-h-[90vh] rounded-[3.5rem] overflow-hidden flex flex-col shadow-3xl animate-in zoom-in-95">
-            <div className="p-10 border-b border-white/5 flex justify-between items-center bg-neutral-950">
+          <div className="bg-neutral-900 border border-white/10 w-full max-w-6xl max-h-[90vh] rounded-[3.5rem] overflow-hidden flex flex-col shadow-3xl animate-in zoom-in-95">
+            <div className="p-8 border-b border-white/5 flex justify-between items-center bg-neutral-950 shrink-0">
               <div>
-                <h2 className="text-2xl font-black uppercase italic tracking-tighter text-white">Anamnese de Precisão</h2>
-                <p className="text-[10px] font-black uppercase tracking-widest text-red-500">{studentProfile.name}</p>
+                <h2 className="text-2xl font-black uppercase italic tracking-tighter text-white">Anamnese de Alta Performance</h2>
+                <p className="text-[10px] font-black uppercase tracking-widest text-red-500">Coleta de Dados para Periodização Científica</p>
               </div>
-              <button onClick={() => setShowAnamnesis(false)} className="text-neutral-500 hover:text-white transition-colors text-xs font-black uppercase tracking-widest">Salvar e Sair</button>
+              <button onClick={() => setShowAnamnesis(false)} className="text-neutral-500 hover:text-white transition-colors text-xs font-black uppercase tracking-widest">Salvar Rascunho</button>
             </div>
             
-            <div className="flex-1 overflow-y-auto p-12 grid grid-cols-1 md:grid-cols-2 gap-10 scrollbar-thin scrollbar-thumb-red-500/20">
-              <div className="space-y-6">
-                <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-red-500">Dados Antropométricos</h3>
-                <div className="grid grid-cols-3 gap-3">
-                   <input placeholder="Idade" className="bg-black border border-white/5 rounded-2xl p-5 text-sm outline-none focus:border-red-500 text-white" value={studentProfile.age} onChange={e => setStudentProfile({...studentProfile, age: e.target.value})} />
-                   <input placeholder="cm" className="bg-black border border-white/5 rounded-2xl p-5 text-sm outline-none focus:border-red-500 text-white" value={studentProfile.height} onChange={e => setStudentProfile({...studentProfile, height: e.target.value})} />
-                   <input placeholder="kg" className="bg-black border border-white/5 rounded-2xl p-5 text-sm outline-none focus:border-red-500 text-white" value={studentProfile.weight} onChange={e => setStudentProfile({...studentProfile, weight: e.target.value})} />
+            <div className="flex-1 overflow-y-auto p-12 scrollbar-thin scrollbar-thumb-red-500/20">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
+                
+                <div className="space-y-8">
+                  <div className="flex items-center gap-2 text-red-500 mb-2">
+                    <Users className="w-5 h-5" />
+                    <h3 className="text-[10px] font-black uppercase tracking-[0.3em]">1. Perfil e Logística</h3>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                     <div className="space-y-2">
+                        <label className="text-[10px] text-neutral-500 uppercase font-bold">Idade</label>
+                        <input className="w-full bg-black border border-white/5 rounded-xl p-4 text-sm focus:border-red-500 outline-none text-white transition-all" value={studentProfile.age} onChange={e => setStudentProfile({...studentProfile, age: e.target.value})} placeholder="Anos" />
+                     </div>
+                     <div className="space-y-2">
+                        <label className="text-[10px] text-neutral-500 uppercase font-bold">Gênero</label>
+                        <select className="w-full bg-black border border-white/5 rounded-xl p-4 text-sm focus:border-red-500 outline-none text-white transition-all" value={studentProfile.gender} onChange={e => setStudentProfile({...studentProfile, gender: e.target.value})}>
+                          <option>Masculino</option>
+                          <option>Feminino</option>
+                        </select>
+                     </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                     <div className="space-y-2">
+                        <label className="text-[10px] text-neutral-500 uppercase font-bold">Peso (kg)</label>
+                        <input className="w-full bg-black border border-white/5 rounded-xl p-4 text-sm focus:border-red-500 outline-none text-white transition-all" value={studentProfile.weight} onChange={e => setStudentProfile({...studentProfile, weight: e.target.value})} />
+                     </div>
+                     <div className="space-y-2">
+                        <label className="text-[10px] text-neutral-500 uppercase font-bold">Altura (cm)</label>
+                        <input className="w-full bg-black border border-white/5 rounded-xl p-4 text-sm focus:border-red-500 outline-none text-white transition-all" value={studentProfile.height} onChange={e => setStudentProfile({...studentProfile, height: e.target.value})} />
+                     </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-[10px] text-neutral-500 uppercase font-bold">Nível de Experiência</label>
+                    <select className="w-full bg-black border border-white/5 rounded-xl p-4 text-sm focus:border-red-500 outline-none text-white transition-all" value={studentProfile.experienceLevel} onChange={e => setStudentProfile({...studentProfile, experienceLevel: e.target.value})}>
+                      <option value="Sedentário">Sedentário (Nunca treinou/Parado há 6m+)</option>
+                      <option value="Iniciante">Iniciante (< 6 meses)</option>
+                      <option value="Intermediário">Intermediário (6 meses - 2 anos)</option>
+                      <option value="Avançado">Avançado (> 2 anos consistentes)</option>
+                      <option value="Atleta">Atleta (Competitivo)</option>
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                     <div className="space-y-2">
+                        <label className="text-[10px] text-neutral-500 uppercase font-bold">Freq. Semanal</label>
+                        <select className="w-full bg-black border border-white/5 rounded-xl p-4 text-sm focus:border-red-500 outline-none text-white transition-all" value={studentProfile.trainingFrequency} onChange={e => setStudentProfile({...studentProfile, trainingFrequency: e.target.value})}>
+                          <option value="1">1x (Manutenção)</option>
+                          <option value="2">2x (Adaptativo)</option>
+                          <option value="3">3x (Padrão)</option>
+                          <option value="4">4x (Intermediário)</option>
+                          <option value="5">5x (Avançado)</option>
+                          <option value="6">6x (Intenso)</option>
+                        </select>
+                     </div>
+                     <div className="space-y-2">
+                        <label className="text-[10px] text-neutral-500 uppercase font-bold">Min/Sessão</label>
+                        <select className="w-full bg-black border border-white/5 rounded-xl p-4 text-sm focus:border-red-500 outline-none text-white transition-all" value={studentProfile.sessionDuration} onChange={e => setStudentProfile({...studentProfile, sessionDuration: e.target.value})}>
+                          <option value="30">30 min</option>
+                          <option value="45">45 min</option>
+                          <option value="60">60 min</option>
+                          <option value="90">90 min</option>
+                          <option value="120">120 min</option>
+                        </select>
+                     </div>
+                  </div>
                 </div>
-                <textarea placeholder="Objetivos do aluno (Ex: Hipertrofia, emagrecimento, correção postural)..." className="w-full bg-black border border-white/5 rounded-2xl p-5 text-sm h-28 outline-none focus:border-red-500 text-white resize-none" value={studentProfile.objectives} onChange={e => setStudentProfile({...studentProfile, objectives: e.target.value})} />
-              </div>
-              <div className="space-y-6">
-                <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-red-500">Saúde e Neuro</h3>
-                <input placeholder="Neurodivergência (TEA/TDAH/Nenhuma)?" className="w-full bg-black border border-white/5 rounded-2xl p-5 text-sm outline-none focus:border-red-500 text-white" value={studentProfile.neurodivergence} onChange={e => setStudentProfile({...studentProfile, neurodivergence: e.target.value})} />
-                <input placeholder="Histórico Médico / Lesões?" className="w-full bg-black border border-white/5 rounded-2xl p-5 text-sm outline-none focus:border-red-500 text-white" value={studentProfile.medicalHistory} onChange={e => setStudentProfile({...studentProfile, medicalHistory: e.target.value})} />
-                <div className="flex items-center justify-between bg-black p-5 rounded-2xl border border-white/5">
-                  <span className="text-[10px] text-neutral-500 font-black uppercase">Fez Bariátrica?</span>
-                  <button className={`px-6 py-2 rounded-xl text-[10px] font-black transition-all ${studentProfile.bariatric ? 'bg-red-500 text-black shadow-lg shadow-red-500/20' : 'bg-white/5 text-neutral-700'}`} onClick={() => setStudentProfile({...studentProfile, bariatric: !studentProfile.bariatric})}>{studentProfile.bariatric ? 'SIM' : 'NÃO'}</button>
+
+                <div className="space-y-8">
+                  <div className="flex items-center gap-2 text-red-500 mb-2">
+                    <Activity className="w-5 h-5" />
+                    <h3 className="text-[10px] font-black uppercase tracking-[0.3em]">2. Clínico & Fisiológico</h3>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-[10px] text-neutral-500 uppercase font-bold">Neurodivergência (TEA/TDAH)</label>
+                    <input className="w-full bg-black border border-white/5 rounded-xl p-4 text-sm focus:border-red-500 outline-none text-white transition-all" value={studentProfile.neurodivergence} onChange={e => setStudentProfile({...studentProfile, neurodivergence: e.target.value})} placeholder="Ex: TDAH tipo desatento..." />
+                  </div>
+
+                  <div className="space-y-2">
+                     <label className="text-[10px] text-neutral-500 uppercase font-bold">Histórico de Lesões (Detalhado)</label>
+                     <textarea className="w-full bg-black border border-white/5 rounded-xl p-4 text-sm h-32 outline-none focus:border-red-500 text-white resize-none transition-all" placeholder="Ex: Condromalácia patelar grau 2, cirurgia de LCA há 3 anos..." value={studentProfile.injuryHistory} onChange={e => setStudentProfile({...studentProfile, injuryHistory: e.target.value})} />
+                  </div>
+
+                  <div className="flex items-center justify-between bg-black p-4 rounded-xl border border-white/5">
+                    <span className="text-[10px] text-neutral-500 font-bold uppercase">Paciente Bariátrico?</span>
+                    <button className={`px-6 py-2 rounded-lg text-[10px] font-black transition-all ${studentProfile.bariatric ? 'bg-red-500 text-black shadow-lg shadow-red-500/20' : 'bg-white/5 text-neutral-700'}`} onClick={() => setStudentProfile({...studentProfile, bariatric: !studentProfile.bariatric})}>{studentProfile.bariatric ? 'SIM' : 'NÃO'}</button>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-[10px] text-neutral-500 uppercase font-bold">Medicamentos em uso</label>
+                    <input className="w-full bg-black border border-white/5 rounded-xl p-4 text-sm focus:border-red-500 outline-none text-white transition-all" value={studentProfile.medications} onChange={e => setStudentProfile({...studentProfile, medications: e.target.value})} placeholder="Ex: Antidepressivos, Betabloqueadores..." />
+                  </div>
                 </div>
+
+                <div className="space-y-8">
+                  <div className="flex items-center gap-2 text-red-500 mb-2">
+                    <HeartPulse className="w-5 h-5" />
+                    <h3 className="text-[10px] font-black uppercase tracking-[0.3em]">3. Objetivos & Estilo de Vida</h3>
+                  </div>
+
+                  <div className="space-y-2">
+                     <label className="text-[10px] text-neutral-500 uppercase font-bold">Objetivo Principal (Seja específico)</label>
+                     <textarea className="w-full bg-black border border-white/5 rounded-xl p-4 text-sm h-32 outline-none focus:border-red-500 text-white resize-none transition-all" placeholder="Ex: Hipertrofia de MMII com foco em glúteos, sem sobrecarregar lombar..." value={studentProfile.objectives} onChange={e => setStudentProfile({...studentProfile, objectives: e.target.value})} />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                     <div className="space-y-2">
+                        <label className="text-[10px] text-neutral-500 uppercase font-bold">Qualidade do Sono</label>
+                        <select className="w-full bg-black border border-white/5 rounded-xl p-4 text-sm focus:border-red-500 outline-none text-white transition-all" value={studentProfile.sleepQuality} onChange={e => setStudentProfile({...studentProfile, sleepQuality: e.target.value})}>
+                          <option>Ótimo (7-9h ininterruptas)</option>
+                          <option>Bom (6-7h)</option>
+                          <option>Regular (Acorda cansado)</option>
+                          <option>Ruim (Insônia/Fragmentado)</option>
+                        </select>
+                     </div>
+                     <div className="space-y-2">
+                        <label className="text-[10px] text-neutral-500 uppercase font-bold">Nível de Estresse</label>
+                        <select className="w-full bg-black border border-white/5 rounded-xl p-4 text-sm focus:border-red-500 outline-none text-white transition-all" value={studentProfile.stressLevel} onChange={e => setStudentProfile({...studentProfile, stressLevel: e.target.value})}>
+                          <option>Baixo</option>
+                          <option>Médio</option>
+                          <option>Alto</option>
+                          <option>Extremo</option>
+                        </select>
+                     </div>
+                  </div>
+                  
+                  <div className="bg-neutral-800/20 p-6 rounded-2xl border border-white/5 mt-4">
+                     <p className="text-[10px] text-neutral-500 leading-relaxed mb-4">
+                        A IA usará literatura científica para cruzar:
+                        <br/>- Volume (Séries/Semana)
+                        <br/>- Intensidade (Carga/RPE)
+                        <br/>- Densidade (Intervalo)
+                        <br/>Baseado na recuperação (Sono/Stress) informada.
+                     </p>
+                  </div>
+                </div>
+
               </div>
             </div>
-            <div className="p-10 border-t border-white/5 bg-neutral-950">
-              <button onClick={generatePeriodization} className="w-full py-6 bg-red-500 text-black font-black uppercase tracking-[0.2em] rounded-[1.5rem] hover:bg-white transition-all shadow-2xl text-xs">Gerar Periodização Científica ✨</button>
+
+            <div className="p-8 border-t border-white/5 bg-neutral-950 shrink-0">
+              <button onClick={generatePeriodization} className="w-full py-6 bg-red-500 text-black font-black uppercase tracking-[0.2em] rounded-[1.5rem] hover:bg-white transition-all shadow-2xl text-xs flex items-center justify-center gap-3">
+                 <Brain className="w-5 h-5" />
+                 Gerar Periodização Científica (Macro/Meso/Micro)
+              </button>
             </div>
           </div>
         </div>
